@@ -253,10 +253,11 @@ entry too.
 - Cancellation in `warm_pool_ttl.dfy`. A removal that is on its way always lands. Outside the model:
   a background delete that never runs (no running loop, or cancelled before its first step); and a
   cancel of `_delete_abandoned`, `_delete_unpooled_after_teardown` or `_delete_unpooled` while it
-  awaits its removal outside `close()`, after which no `remove_nowait` and no background delete
-  follows. In both cases the code keeps the actor in renewal until the next reap or `close()`. A
-  reap ends only after its removal landed: a reap cancelled before that is outside the model. So is
-  the `is_tracked_async` check of a recycle, which deletes an actor whose entry such a reap removed
+  awaits its removal outside `close()` with `torn_down=False`, after which no `remove_nowait` and no
+  background delete follows (when `torn_down=True`, #297 starts a deduplicated background delete).
+  In both un-deleted cases the code keeps the actor tracked until the next reap or `close()`. A reap
+  ends only after its removal landed: a reap cancelled before that is outside the model. So is the
+  `is_tracked_async` check of a recycle, which deletes an actor whose entry such a reap removed
   (#287): `RecycleDone` pools an actor with or without an entry. A `track_async` that raises or is
   cancelled (`CancelledError`, which the handler takes as a `BaseException`) is outside it too:
   `WarmCommit` and `WarmAbandoned` need the track to have landed, and the handler's `remove_nowait`
